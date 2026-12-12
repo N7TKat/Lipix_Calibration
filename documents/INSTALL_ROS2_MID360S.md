@@ -203,8 +203,12 @@ ros2 bag play ~/LIDAR_STORAGE/BAG_FILE/calib_<date> --clock               # term
 
 ## 7. Read the result and use it in Lipix_SLAM
 
+Full guide, including how to choose and average several runs and a helper script:
+[USING_CALIBRATION_RESULTS.md](USING_CALIBRATION_RESULTS.md). The short version follows.
+
 `result/Initialization_result.txt` holds the initialization result and the refinement result.
-Use the **refinement result**, which comes second in the file. For example:
+**Each run overwrites it, so copy it after every run.** Use the **refinement result**, which comes
+second in the file. For example:
 
 ```
 Rotation LiDAR to IMU (degree)     =  ...
@@ -235,10 +239,10 @@ with no rotation (the Mid-360's built-in IMU position). If the Mid-360s has its 
 your result should be within a few centimetres and about a degree of this. A large difference means
 the run did not have enough motion, or the IMU position differs on the Mid-360s. Check the datasheet.
 
-**Time offset.** The built-in IMU runs on the LiDAR's clock, so expect a lag of only a few
-milliseconds. Leave `time_offset_lidar_to_imu: 0.0` unless the lag is consistently larger than
-about 5 ms over several runs. If it is, test the value on a recorded bag in Lipix_SLAM with both
-signs and keep the one that gives the cleaner map.
+**Time offset.** Copy "Time Lag IMU to LiDAR" into `common.time_offset_lidar_to_imu` with the
+same sign; both programs shift the IMU stamps in the same direction. With the built-in IMU, expect
+only a few milliseconds. A value above 1 s means the LiDAR and IMU are stamped with different
+clocks: put `0.0` there and fix the time sync instead.
 
 To keep the calibrated extrinsic fixed in SLAM, set `mapping.extrinsic_est_en: false`.
 

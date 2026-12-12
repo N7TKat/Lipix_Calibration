@@ -241,9 +241,43 @@ ground-truth extrinsic. The script is in the session scratch directory, **not in
 
 ## 6. Next steps
 
-1. `sudo apt install libceres-dev` on the Lipix PC and build per the install guide.
-2. First hardware calibration with the Mid-360s: 3–5 runs with bags recorded, results averaged and
-   compared with the factory extrinsic in `Lipix_SLAM/config/mid360s.yaml`.
-3. Resolve the time-offset question (section 5.1), ideally with a recorded hardware bag as well.
-4. Push `lipix/jazzy-port` and open a PR to `main` (the port is committed locally).
+1. ~~`sudo apt install libceres-dev` on the Lipix PC and build per the install guide.~~ Done (section 7).
+2. First hardware calibration with the Mid-360s in an open space: 3–5 runs with bags recorded, then
+   choose and average the values with `python_code/calib_results_to_slam.py`
+   ([USING_CALIBRATION_RESULTS.md](USING_CALIBRATION_RESULTS.md)).
+3. Resolve the time-offset accuracy question (section 5.1), ideally with a recorded hardware bag as well.
+4. ~~Push `lipix/jazzy-port`.~~ Done. Open a PR to `main`.
 5. Optional: keep the synthetic generator in the repo as a regression test; build and test the Docker image.
+
+## 7. Follow-up (2026-12-12)
+
+### 7.1 Live hardware check
+
+Done with the Mid-360s connected to the Lipix PC, after `libceres-dev` 2.2 was installed and the
+package was built following the install guide (`~/calib_ws`). Results are in [CHANGELOG.md](CHANGELOG.md)
+under "Hardware check". In short:
+
+- Driver data: 10 Hz CustomMsg with 4 lines and 0–100 ms per-point time; 200 Hz IMU at 0.99 g.
+- LI-Init: 50 Hz live odometry.
+- The stationary drift came from the laptop blocking the view, not from the software.
+
+### 7.2 Using the results in SLAM
+
+The result-to-SLAM step was checked against the Lipix_SLAM source:
+
+- **Extrinsic.** Lipix_SLAM loads `extrinsic_T` / `extrinsic_R` as `Lidar_T_wrt_IMU` /
+  `Lidar_R_wrt_IMU` (row-major). This is the same convention as LI-Init's "LiDAR to IMU" matrix, so
+  the values are copied directly.
+- **Time offset.** Lipix_SLAM's `imu_cbk` stamps IMU messages at `t − time_offset_lidar_to_imu`;
+  LI-Init's `imu_cbk` at `t − (timediff_imu_wrt_lidar + time_lag_IMU_wtr_lidar)`, which is the
+  reported "Time Lag IMU to LiDAR". The direction is the same, so the value is copied with its sign.
+  This replaces the earlier "try both signs" advice in the install guide.
+- **Clock domains.** The reported lag includes `timediff_imu_wrt_lidar`, which LI-Init sets when the
+  stamps differ by more than 1 s. The upstream sample result shows 1716257158.9 s for that reason.
+  Such values describe a clock difference and are not used as a SLAM time offset.
+- **Result file.** Opened with `ios::out` at start-up, so every run overwrites it.
+- **Degrees.** The "degree" line uses ×57.3 instead of 180/π.
+
+`python_code/calib_results_to_slam.py` implements the selection rules. It was tested with generated
+result files (3 good runs, an outlier, bad gravity, an unfinished run) and with the upstream sample
+(clock-domain lag): all were classified as expected, and the averages were checked by hand.

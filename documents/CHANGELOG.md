@@ -17,11 +17,14 @@ Base: upstream `66b157a` ("Fix Robosense support (#139)"), the latest upstream c
 | End-to-end run on synthetic Mid-360s data | Done (verified, see details) |
 | Livox Mid-360s config and launch files | Done |
 | Install and calibration guide for real hardware | Done ([INSTALL_ROS2_MID360S.md](INSTALL_ROS2_MID360S.md)) |
-| Calibration on the real Mid-360s | **Open** (next step, by the team) |
+| Live Mid-360s data path (driver → LI-Init → odometry) | Done (verified 2026-12-12 on the Lipix PC, see below) |
+| Guide and script for choosing calibration values for SLAM | Done ([USING_CALIBRATION_RESULTS.md](USING_CALIBRATION_RESULTS.md)) |
+| Time-offset sign between LI-Init and Lipix_SLAM | Done (same sign; verified in both sources) |
+| Calibration on the real Mid-360s | **Open** (by the team, in an open space) |
 | Time-offset estimate accuracy | **Open** (see Known issues) |
 | Docker image build | **Open** (Dockerfile updated, not built) |
 | ROS 1 bag conversion for the sample datasets | **Open** (documented, not tested) |
-| Committed | Done (on `lipix/jazzy-port`, not pushed) |
+| Committed and pushed | Done (`lipix/jazzy-port`); later documentation updates listed below |
 
 ### Added
 
@@ -33,6 +36,10 @@ Base: upstream `66b157a` ("Fix Robosense support (#139)"), the latest upstream c
   for live calibration. Arguments: `driver_config`, `config_file`, `frame_id`, `rviz`, `rviz_cfg`.
 - Python launch files for every LiDAR type (`*.launch.py`), with `config_file`, `rviz`, `rviz_cfg`, `use_sim_time`.
 - `documents/INSTALL_ROS2_MID360S.md`: install, network, calibration procedure and SLAM hand-off guide.
+- `documents/USING_CALIBRATION_RESULTS.md`: which LI-Init values go into SLAM, quality checks per run,
+  choosing and averaging runs, time-offset sign and clock-domain values, confirming on a bag.
+- `python_code/calib_results_to_slam.py`: reads saved result files, rejects unfinished runs and bad
+  gravity, drops outliers, averages, and prints the YAML for Lipix_SLAM (with a diff to the current config).
 - Lenient parameter loading: integer YAML values are accepted for floating-point parameters.
 - Shutdown on SIGTERM as well as SIGINT; the PCD file and results are written after the loop stops.
 
@@ -70,9 +77,21 @@ Base: upstream `66b157a` ("Fix Robosense support (#139)"), the latest upstream c
   correctly. It is not yet known whether this bias also exists in upstream ROS 1, or comes from the
   synthetic data. The check with zero true offset was stopped before it finished.
 - The result plot window blocks processing until it is closed (upstream behaviour).
-- `libceres-dev` is not installed system-wide on the Lipix PC (needs `sudo apt install libceres-dev`).
-- The Lipix PC's Wi-Fi is on the same subnet as the Mid-360s (192.168.1.0/24). The install guide
-  describes the route fix.
+- The result file is overwritten by every run; copy it after each run (documented in both guides).
+- The "Rotation (degree)" line in the result file uses 57.3 instead of 180/π (upstream). Use the matrix.
+- The Lipix PC's Wi-Fi is on the same subnet as the Mid-360s (192.168.1.0/24). With the current
+  settings the Ethernet route wins (metric 100 vs 600) and the LiDAR is reached over `enp4s0`.
+
+### Hardware check (2026-12-12, Lipix PC, Mid-360s on the desk)
+
+- `libceres-dev` 2.2 installed. The package was built following the install guide (`~/calib_ws`).
+- Mid-360s at 192.168.1.144: ping ~1.6 ms over `enp4s0`; driver connected, IMU enabled.
+- `/livox/lidar`: CustomMsg, 10.0 Hz, ~20k points per scan, 4 scan lines, per-point time 0–100 ms.
+- `/livox/imu`: 200 Hz, 0.99 g at rest (so `mean_acc_norm: 1.0` is correct).
+- LI-Init live: odometry, registered clouds and TF at 50 Hz, ~1000 points per sub-frame.
+- Stationary drift up to 5.9 cm / 1.9° with `blind: 1.0`, and 4.3 cm / 1.1° with `blind: 0.3`. Cause:
+  the view was blocked by the laptop (median range 0.9 m, max 5 m). Not a software fault; the
+  calibration will be done in an open space. `config/mid360s.yaml` keeps `blind: 1.0`.
 
 ### Context
 

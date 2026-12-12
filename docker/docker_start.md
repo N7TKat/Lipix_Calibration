@@ -4,7 +4,7 @@ Author : [Taeyoung Kim](https://github.com/Taeyoung96) (tyoung96@yonsei.ac.kr)
 
 In `docker/` folder, there are some files related to Docker.  
 
-This Dockerfile tested with Ubuntu 18.04, CUDA 11.2, NVIDIA Titan XP.  
+The Dockerfile targets ROS 2 Jazzy (`ros:jazzy`, Ubuntu 24.04). The ROS 1 version of this guide was tested with Ubuntu 18.04, CUDA 11.2, NVIDIA Titan XP; the Jazzy image has not been tested on GPU hosts yet.  
 
 ### Make LI-Init Docker image
 
@@ -18,7 +18,7 @@ After the image is created, you can execute `docker images` command to view the 
 
 ```
 REPOSITORY                  TAG                    IMAGE ID       CREATED             SIZE
-li_init                     1.0                    ece4f57ca14b   48 minutes ago      7.94GB
+li_init                     1.0                    <image id>     <created>           <size>
 ```
 
 ### Make LI-Init Docker container  
@@ -37,7 +37,7 @@ After that, make your own container with the command below.
 nvidia-docker run --privileged -it \
            -e NVIDIA_DRIVER_CAPABILITIES=all \
            -e NVIDIA_VISIBLE_DEVICES=all \
-           --volume=${LiDAR_IMU_Init_repo_root}:/home/catkin_ws/src \
+           --volume=${LiDAR_IMU_Init_repo_root}:/home/ros2_ws/src/LiDAR_IMU_Init \
            --volume=/tmp/.X11-unix:/tmp/.X11-unix:rw \
            --net=host \
            --ipc=host \
@@ -54,7 +54,7 @@ For example,
 nvidia-docker run --privileged -it \
            -e NVIDIA_DRIVER_CAPABILITIES=all \
            -e NVIDIA_VISIBLE_DEVICES=all \
-           --volume=/home/taeyoung/Desktop/LiDAR_IMU_Init:/home/catkin_ws/src \
+           --volume=/home/taeyoung/Desktop/LiDAR_IMU_Init:/home/ros2_ws/src/LiDAR_IMU_Init \
            --volume=/tmp/.X11-unix:/tmp/.X11-unix:rw \
            --net=host \
            --ipc=host \
@@ -68,7 +68,7 @@ If you have successfully created the docker container, the terminal output will 
 
 ```
 ================Docker Env Ready================
-root@taeyoung-cilab:/home/catkin_ws#
+root@taeyoung-cilab:/home/ros2_ws#
 ```  
 
 ### Launch LI-Init ROS package  
@@ -76,13 +76,13 @@ root@taeyoung-cilab:/home/catkin_ws#
 In your docker container, follow the commands.  
 
 ```
-catkin_make
-source devel/setup.bash
-roslaunch lidar_imu_init xxx.launch
+colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
+source install/setup.bash
+ros2 launch lidar_imu_init xxx.launch.py
 ```
 
-After initialization and refinement finished, the result would be written into `catkin_ws/src/LiDAR_IMU_Init/result/Initialization_result.txt`
+After initialization and refinement finished, the result would be written into `ros2_ws/src/LiDAR_IMU_Init/result/Initialization_result.txt`
 
 ---
 
-These docker tutorial is tested on ubuntu 18.04 and may not be applied to arm platforms such as NVIDIA Jetson. In addition, this docker tutorial was used to execute the LI-Init with a bagfile, and if the actual sensor is used, it needs to be modified to create a docker container.  
+The ROS 1 version of this docker tutorial was tested on ubuntu 18.04 and may not be applied to arm platforms such as NVIDIA Jetson. In addition, this docker tutorial was used to execute the LI-Init with a bagfile, and if the actual sensor is used, it needs to be modified to create a docker container.  

@@ -1,33 +1,31 @@
-# Author: Tae Young Kim
-# email: tyoung96@yonsei.ac.kr
+# LI-Init on ROS 2 Jazzy (Ubuntu 24.04)
+# Original ROS 1 Dockerfile author: Tae Young Kim (tyoung96@yonsei.ac.kr)
 
-FROM ros:melodic
+FROM ros:jazzy
 
-# Install PCL & Eigen & essential libraries
-RUN apt-get update && apt-get install -y cmake libeigen3-dev libpcl-dev \
-    ros-melodic-rviz ros-melodic-pcl-ros ros-melodic-eigen-conversions \
-    libatlas-base-dev libgoogle-glog-dev libsuitesparse-dev libglew-dev wget
+ENV DEBIAN_FRONTEND=noninteractive
 
-# Install matplotlib
-RUN apt-get update && apt-get install -y python-pip python-tk && pip install matplotlib
+# PCL, Eigen, Ceres (2.2), matplotlib for the result plots, RViz2
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      cmake git libeigen3-dev libpcl-dev libceres-dev \
+      python3-dev python3-numpy python3-matplotlib python3-tk \
+      ros-jazzy-pcl-conversions ros-jazzy-tf2-ros ros-jazzy-rviz2 \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install ceres-solver
-WORKDIR /home/
-RUN wget https://github.com/ceres-solver/ceres-solver/archive/refs/tags/2.0.0.tar.gz
-RUN tar zxf 2.0.0.tar.gz
-RUN cd ceres-solver-2.0.0
-RUN mkdir build && cd build
-RUN ls
-RUN cmake -DCMAKE_BUILD_TYPE=Release ./ceres-solver-2.0.0 && make -j2 && make install
+# Livox-SDK2 (needed by livox_ros_driver2)
+WORKDIR /opt
+RUN git clone --depth 1 https://github.com/Livox-SDK/Livox-SDK2.git \
+    && cmake -S Livox-SDK2 -B Livox-SDK2/build -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build Livox-SDK2/build -j"$(nproc)" \
+    && cmake --install Livox-SDK2/build \
+    && rm -rf Livox-SDK2
 
-# Install livox driver
-WORKDIR /home/catkin_ws/src
-RUN wget https://github.com/Livox-SDK/livox_ros_driver/archive/refs/tags/v2.6.0.tar.gz
-RUN tar zxf v2.6.0.tar.gz && rm -rf v2.6.0.tar.gz
+# livox_ros_driver2 (provides livox_ros_driver2/msg/CustomMsg)
+WORKDIR /home/ws_livox/src
+RUN git clone --depth 1 https://github.com/Livox-SDK/livox_ros_driver2.git \
+    && /bin/bash -c '. /opt/ros/jazzy/setup.bash && cd livox_ros_driver2 && ./build.sh jazzy'
 
-RUN /bin/bash -c '. /opt/ros/melodic/setup.bash; catkin_init_workspace; cd .. && catkin_make'
-
-# Load ROS environment at each run
+# LI-Init itself is mounted at /home/ros2_ws/src/LiDAR_IMU_Init (see docker_start.md)
 COPY ./ros_entrypoint.sh /
 RUN chmod 755 /ros_entrypoint.sh
 ENTRYPOINT ["/ros_entrypoint.sh"]

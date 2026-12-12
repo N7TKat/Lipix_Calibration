@@ -1,5 +1,13 @@
 #include "LI_init.h"
 
+// Ceres 2.2 (shipped with Ubuntu 24.04 / ROS 2 Jazzy) removed LocalParameterization in favour of
+// Manifold. Both take (w, x, y, z) quaternions and are owned by the ceres::Problem they are added to.
+#if CERES_VERSION_MAJOR > 2 || (CERES_VERSION_MAJOR == 2 && CERES_VERSION_MINOR >= 1)
+static ceres::Manifold *MakeQuaternionParameterization() { return new ceres::QuaternionManifold(); }
+#else
+static ceres::LocalParameterization *MakeQuaternionParameterization() { return new ceres::QuaternionParameterization(); }
+#endif
+
 /*
 Description: LI-Init: a temporal-spatial lidar-inertial initialization package
 Author: Fangcheng Zhu
@@ -51,13 +59,13 @@ void LI_Init::fout_before_filter() {
     }
 }
 
-void LI_Init::push_ALL_IMU_CalibState(const sensor_msgs::Imu::ConstPtr &msg, const double &mean_acc_norm) {
+void LI_Init::push_ALL_IMU_CalibState(const sensor_msgs::msg::Imu::ConstSharedPtr &msg, const double &mean_acc_norm) {
     CalibState IMUstate;
     IMUstate.ang_vel = V3D(msg->angular_velocity.x, msg->angular_velocity.y, msg->angular_velocity.z);
     IMUstate.linear_acc =
             V3D(msg->linear_acceleration.x, msg->linear_acceleration.y, msg->linear_acceleration.z) / mean_acc_norm *
             G_m_s2;
-    IMUstate.timeStamp = msg->header.stamp.toSec();
+    IMUstate.timeStamp = get_time_sec(msg->header.stamp);
     IMU_state_group_ALL.push_back(IMUstate);
 }
 
@@ -321,7 +329,7 @@ void LI_Init::solve_Rotation_only() {
     R_LI_quat[2] = 0;
     R_LI_quat[3] = 0;
 
-    ceres::LocalParameterization *quatParam = new ceres::QuaternionParameterization();
+    auto *quatParam = MakeQuaternionParameterization();
     ceres::Problem problem_rot;
     problem_rot.AddParameterBlock(R_LI_quat, 4, quatParam);
 
@@ -357,7 +365,7 @@ void LI_Init::solve_Rot_bias_gyro(double &timediff_imu_wrt_lidar) {
 
     double time_lag2 = 0; //Second time lag (IMU wtr Lidar)
 
-    ceres::LocalParameterization *quatParam = new ceres::QuaternionParameterization();
+    auto *quatParam = MakeQuaternionParameterization();
     ceres::Problem problem_ang_vel;
 
     problem_ang_vel.AddParameterBlock(R_LI_quat, 4, quatParam);
@@ -420,7 +428,7 @@ void LI_Init::solve_trans_biasacc_grav() {
     Trans_IL[1] = 0.0;
     Trans_IL[2] = 0.0;
 
-    ceres::LocalParameterization *quatParam = new ceres::QuaternionParameterization();
+    auto *quatParam = MakeQuaternionParameterization();
     ceres::Problem problem_acc;
 
     problem_acc.AddParameterBlock(R_GL0_quat, 4, quatParam);

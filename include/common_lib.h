@@ -5,12 +5,12 @@
 #include <Eigen/Eigen>
 #include <pcl/point_types.h>
 #include <pcl/point_cloud.h>
-#include <lidar_imu_init/States.h>
-#include <lidar_imu_init/Pose6D.h>
-#include <sensor_msgs/Imu.h>
-#include <nav_msgs/Odometry.h>
-#include <tf/transform_broadcaster.h>
-#include <eigen_conversions/eigen_msg.h>
+#include <rclcpp/rclcpp.hpp>
+#include <builtin_interfaces/msg/time.hpp>
+#include <lidar_imu_init/msg/states.hpp>
+#include <lidar_imu_init/msg/pose6_d.hpp>
+#include <sensor_msgs/msg/imu.hpp>
+#include <nav_msgs/msg/odometry.hpp>
 #include <color.h>
 #include <scope_timer.hpp>
 
@@ -33,7 +33,27 @@ using namespace Eigen;
 #define DEBUG_FILE_DIR(name)     (string(string(ROOT_DIR) + "Log/"+ name))
 #define RESULT_FILE_DIR(name)    (string(string(ROOT_DIR) + "result/"+ name))
 
-typedef lidar_imu_init::Pose6D     Pose6D;
+typedef lidar_imu_init::msg::Pose6D     Pose6D;
+
+// Logger for code that has no access to the node (IMU processing, initialization, ...)
+inline rclcpp::Logger li_logger() { return rclcpp::get_logger("lidar_imu_init"); }
+
+// ROS 2 stamps are (sec, nanosec) pairs, the algorithm works with double seconds.
+inline double get_time_sec(const builtin_interfaces::msg::Time &t) {
+    return static_cast<double>(t.sec) + 1e-9 * static_cast<double>(t.nanosec);
+}
+
+inline builtin_interfaces::msg::Time make_stamp(double sec) {
+    builtin_interfaces::msg::Time t;
+    const double whole = std::floor(sec);
+    t.sec = static_cast<int32_t>(whole);
+    t.nanosec = static_cast<uint32_t>(std::llround((sec - whole) * 1e9));
+    if (t.nanosec >= 1000000000u) {  // rounding carried into the next second
+        t.sec += 1;
+        t.nanosec -= 1000000000u;
+    }
+    return t;
+}
 typedef pcl::PointXYZINormal PointType;
 typedef pcl::PointXYZRGB     PointTypeRGB;
 typedef pcl::PointCloud<PointType>    PointCloudXYZI;
@@ -62,7 +82,7 @@ struct MeasureGroup     // Lidar data and imu dates for the curent process
     };
     double lidar_beg_time;
     PointCloudXYZI::Ptr lidar;
-    deque<sensor_msgs::Imu::ConstPtr> imu;
+    deque<sensor_msgs::msg::Imu::ConstSharedPtr> imu;
 };
 
 struct StatesGroup

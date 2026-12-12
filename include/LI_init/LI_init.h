@@ -2,6 +2,7 @@
 #define LI_INIT_H
 
 #include <cmath>
+#include <cfloat>
 #include <deque>
 #include <fstream>
 #include <iostream>
@@ -9,10 +10,10 @@
 #include <so3_math.h>
 #include <Eigen/Eigen>
 #include <condition_variable>
-#include <eigen_conversions/eigen_msg.h>
 #include <common_lib.h>
 #include <algorithm>
 #include <ceres/ceres.h>
+#include <ceres/version.h>
 #include <sys/time.h>
 #include "matplotlibcpp.h"
 
@@ -226,7 +227,7 @@ public:
 
     void plot_result();
 
-    void push_ALL_IMU_CalibState(const sensor_msgs::Imu::ConstPtr &msg, const double &mean_acc_norm);
+    void push_ALL_IMU_CalibState(const sensor_msgs::msg::Imu::ConstSharedPtr &msg, const double &mean_acc_norm);
 
     void push_IMU_CalibState(const V3D &omg, const V3D &acc, const double &timestamp);
 

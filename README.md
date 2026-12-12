@@ -44,48 +44,66 @@ our accompanying videos are now available on **YouTube** (click below images to 
 
 
 
+## ROS 2 (Jazzy) port
+
+This branch is a port of LI-Init from ROS 1 (catkin) to **ROS 2 Jazzy** (ament / colcon, Ubuntu 24.04).
+The algorithm is unchanged. What changed:
+
+| Area | ROS 1 | ROS 2 Jazzy |
+|---|---|---|
+| Build | catkin | ament_cmake, C++17 |
+| Livox input | `livox_ros_driver/CustomMsg` | `livox_ros_driver2/msg/CustomMsg` |
+| Ceres | 2.0, `QuaternionParameterization` | 2.2 (`libceres-dev`), `QuaternionManifold` (2.0 still compiles) |
+| TF | `tf` | `tf2_ros` |
+| Launch | `launch/*.launch` | `launch/*.launch.py` |
+| Parameters | `rosparam` YAML | `/**: ros__parameters:` YAML, all values in `config/*.yaml` |
+| RViz | rviz | rviz2 (`rviz_cfg/*.rviz` converted) |
+
+Node name is `laser_mapping`; topic names (`/cloud_registered`, `/aft_mapped_to_init`, `/path`, ...) and the
+`camera_init` / `aft_mapped` frames are the same as before. Results, logs and PCDs are still written into the
+package **source** directory (`result/`, `Log/`, `PCD/`).
+
 ## 1. Prerequisites
 
-### 1.1 **Ubuntu** and **ROS**
+### 1.1 **Ubuntu** and **ROS 2**
 
-Ubuntu >= 18.04.
+Ubuntu 24.04 with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation.html).
 
-ROS    >= Melodic. [ROS Installation](http://wiki.ros.org/ROS/Installation)
+### 1.2. **PCL, Eigen, Ceres, Python**
 
-### 1.2. **PCL && Eigen**
+```
+sudo apt install libpcl-dev libeigen3-dev libceres-dev python3-dev python3-numpy python3-matplotlib \
+                 ros-jazzy-pcl-conversions ros-jazzy-tf2-ros ros-jazzy-rviz2
+```
 
-PCL    >= 1.8,   Follow [PCL Installation](http://www.pointclouds.org/downloads/linux.html).
+`libceres-dev` on Ubuntu 24.04 is Ceres 2.2. matplotlib is used to plot the initialization result.
 
-Eigen  >= 3.3.4, Follow [Eigen Installation](http://eigen.tuxfamily.org/index.php?title=Main_Page).
+### 1.3. **Livox-SDK2 and livox_ros_driver2**
 
-### 1.3. **livox_ros_driver**
+Install [Livox-SDK2](https://github.com/Livox-SDK/Livox-SDK2) and build
+[livox_ros_driver2](https://github.com/Livox-SDK/livox_ros_driver2) in its own workspace
+(`./build.sh jazzy`). LI-Init depends on its `CustomMsg`, so source it before building or running LI-Init:
 
-Follow [livox_ros_driver Installation](https://github.com/Livox-SDK/livox_ros_driver).
+```
+source ~/ws_livox/install/setup.bash
+```
 
-*Remarks:*
+For Livox LiDARs (`lidar_type: 1`) the driver must publish `CustomMsg` (`xfer_format = 1`) at 10 Hz.
 
-- Since the **LI_Init** must support Livox serials LiDAR firstly, so the **livox_ros_driver** must be installed and **sourced** before run any LI_Init luanch file.
-- How to source? The easiest way is add the line `source $Livox_ros_driver_dir$/devel/setup.bash` to the end of file `~/.bashrc`, where `$Livox_ros_driver_dir$` is the directory of the livox_ros_driver workspace (should be the `ws_livox` directory if you completely followed the livox official document).
+### 1.4. **Getting start with Docker**
 
-###  **1.4. ceres-solver**
-
-Our code has been tested on [ceres-solver-2.0.0](http://ceres-solver.org/installation.html#linux). Please download ceres-solver  following the instructions.
-
-### **1.5. Getting start with Docker**  
-
-When you use Docker, you could solve the prerequisites above at once.  
-For more information, you can check [docker_start.md](./docker/docker_start.md).  
+The Dockerfile builds a Jazzy image with all of the above. See [docker_start.md](./docker/docker_start.md).
 
 ## 2. Build
 
-Clone the repository and catkin_make:
-
 ```
-cd ~/catkin_ws/src
-git clone https://github.com/hku-mars/LiDAR_IMU_Init.git
-cd ..
-catkin_make -j
-source devel/setup.bash
+mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
+git clone <this repository> LiDAR_IMU_Init
+cd ~/ros2_ws
+source /opt/ros/jazzy/setup.bash
+source ~/ws_livox/install/setup.bash
+colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
+source install/setup.bash
 ```
 
 ## 3. Run Your Own Data
@@ -98,9 +116,30 @@ source devel/setup.bash
 
 It is highly recommended to run LI-Init and record your own data simultaneously, because our algorithm is able to automatically detect the degree of excitation and instruct users how to give sufficient excitation (e.g. rotate or move along which direction).
 
-Theoretically livox_avia.launch supports mid-70, mid-40 LiDARs.
+Theoretically livox_avia.launch.py supports mid-70, mid-40 LiDARs.
 
 **Note:** The code of LI-Init contains the initialization module and sequential FAST-LIO. If you run the code of LI-Init, it will first do initialization (if suffienct excitation is given, it will tell you the extrinsic transformation and temporal offset) and then it will switch into FAST-LIO. **Thus, if you want to run FAST-LIO on your own data but unfortunately the LiDAR and IMU are not synchronized or calibrated before, you can directly run LI-Init**. As for R3LIVE, you can write the extrinsic and temporal offset between LiDAR and IMU obtained by LI-Init into the config file of R3LIVE.
+
+### Livox Mid-360s (built-in IMU)
+
+Step-by-step hardware setup (network, driver, calibration procedure, using the result in SLAM):
+[documents/INSTALL_ROS2_MID360S.md](documents/INSTALL_ROS2_MID360S.md).
+
+`config/mid360s.yaml` uses the Mid-360s built-in IMU on `/livox/imu` (`mean_acc_norm: 1.0`, because
+livox_ros_driver2 reports its acceleration in g). Two launch files:
+
+```
+# Live: starts livox_ros_driver2 (CustomMsg, 10 Hz) + LI-Init + RViz2.
+# Set the LiDAR / host IPs in the driver's MID360s_config.json, or pass your own file.
+ros2 launch lidar_imu_init livox_mid360s_driver.launch.py
+ros2 launch lidar_imu_init livox_mid360s_driver.launch.py driver_config:=/path/to/MID360s_config.json
+
+# Driver already running, or replaying a bag:
+ros2 launch lidar_imu_init livox_mid360s.launch.py
+```
+
+`config/mid360.yaml` / `livox_mid360.launch.py` keep the original setup (Mid-360 with an external IMU on
+`/mavros/imu/data_raw`, `mean_acc_norm: 9.805`).
 
 ### Important parameters
 
@@ -122,18 +161,32 @@ Edit `config/xxx.yaml` to set the below parameters:
 After setting the correct topic name and parameters, you can directly run **LI-Init** with your own data..
 
 ```
-cd catkin_ws
-source devel/setup.bash
-roslaunch lidar_imu_init xxx.launch
+cd ~/ros2_ws
+source install/setup.bash
+ros2 launch lidar_imu_init xxx.launch.py                    # e.g. livox_mid360s.launch.py, velodyne.launch.py
+ros2 launch lidar_imu_init xxx.launch.py rviz:=false        # without RViz2
+ros2 launch lidar_imu_init xxx.launch.py config_file:=/path/to/my.yaml
 ```
 
-After initialization and refinement finished, the result would be written into `catkin_ws/src/LiDAR_IMU_Init/result/Initialization_result.txt`
+Available launch files: `livox_avia`, `livox_horizon`, `livox_mid360`, `livox_mid360s`, `livox_mid360s_driver`,
+`ouster`, `hesai_pandarXT`, `robosense`, `velodyne` (all `*.launch.py`).
+
+Parameter files are standard ROS 2 YAML (`/**: ros__parameters:`). Integer values are accepted for
+floating-point parameters (e.g. `gyr_cov: 2`).
+
+After initialization and refinement finished, the result would be written into `ros2_ws/src/LiDAR_IMU_Init/result/Initialization_result.txt`
 
 ## 4. Rosbag Example
 
 Download our test bags here: [Lidar IMU Initialization Datasets](https://drive.google.com/drive/folders/1PVbJ7Tj5FOFE0pkVJ_k3_ata-5j9UwR3?usp=sharing).
 
-Use `rosbag info xxx.bag` to get the correct topic name.
+The datasets are ROS 1 bags. Convert them for ROS 2 with [rosbags](https://gitlab.com/ternaris/rosbags)
+(`pip install rosbags`, then `rosbags-convert --src xxx.bag --dst xxx_ros2`). Livox bags use
+`livox_ros_driver/CustomMsg`; LI-Init on ROS 2 subscribes to `livox_ros_driver2/msg/CustomMsg` (same fields),
+so the type has to be renamed during conversion. This conversion path has not been tested with the port yet.
+
+Use `ros2 bag info xxx_ros2` to get the correct topic name, and play it with
+`ros2 bag play xxx_ros2 --clock` together with `use_sim_time:=true` on the launch file.
 
 **Please note**: if the tested IMU is Livox built-in IMU, *mean_acc_norm* should be 1. If the IMU is Pixhawk IMU, *mean_acc_norm* should be 9.805.
 

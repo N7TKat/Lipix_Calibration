@@ -1,0 +1,53 @@
+# LI-Init parameters for the Livox Mid-360s using its BUILT-IN IMU, via livox_ros_driver2
+# (CustomMsg output: xfer_format = 1, publish_freq = 10 Hz).
+# Starting values come from mid360.yaml and the Mid-360 settings discussed upstream
+# (hku-mars/LiDAR_IMU_Init issues #77, #93, #100). Differences from mid360.yaml:
+#   - imu_topic is the driver's built-in IMU topic
+#   - mean_acc_norm is 1.0 because livox_ros_driver2 publishes the built-in IMU acceleration in g
+#   - gyr_cov is 50: the maintainers note a large IMU covariance is needed, otherwise EKF lag
+#     biases the estimated time offset (#93). Lower it if the map shows layering/jitter.
+# Not yet validated on Mid-360s data: check results across several runs (~1 deg / ~2 cm spread is normal, #90).
+/**:
+  ros__parameters:
+    common:
+        lid_topic:  "/livox/lidar"
+        imu_topic:  "/livox/imu"
+
+    preprocess:
+        lidar_type: 1                # Livox series LiDAR (livox_ros_driver2 CustomMsg)
+        feature_extract_en: false
+        scan_line: 6                 # points with line >= scan_line are dropped; covers the Mid-360 family's lines
+        blind: 1.0                   # meters; points closer than this are ignored
+
+    initialization:
+        cut_frame_num: 5             # must be positive integer; orig_odom_freq * cut_frame_num ~ 50 for Livox
+        orig_odom_freq: 10           # must match the driver's publish_freq; keep the driver at 10 Hz (#100)
+        mean_acc_norm: 1.0           # built-in IMU reports g; use 9.805 for an external IMU in m/s^2
+        online_refine_time: 20.0     # seconds
+        data_accum_length: 500       # raise to 1000~1500 if initialization finishes too quickly (#77)
+        Rot_LI_cov: [ 0.00005, 0.00005, 0.00005 ]
+        Trans_LI_cov: [ 0.00001, 0.00001, 0.00001 ]
+
+    mapping:
+        filter_size_surf: 0.05       # 0.05~0.15 indoor, ~0.5 outdoor
+        filter_size_map: 0.15        # 0.15~0.25 indoor, ~0.5 outdoor
+        gyr_cov: 50.0
+        acc_cov: 2.0
+        b_acc_cov: 0.0001
+        b_gyr_cov: 0.0001
+        det_range: 100.0
+
+    publish:
+        path_en:  true
+        scan_publish_en:  true       # false: close all the point cloud output
+        dense_publish_en: true       # false: low down the points number in a global-frame point clouds scan.
+        scan_bodyframe_pub_en: false # true: output the point cloud scans in IMU-body-frame
+
+    pcd_save:
+        pcd_save_en: false
+        interval: -1                 # how many LiDAR frames saved in each pcd file;
+                                     # -1 : all frames will be saved in ONE pcd file, may lead to memory crash when having too much frames.
+
+    point_filter_num: 2
+    max_iteration: 5
+    cube_side_length: 2000.0

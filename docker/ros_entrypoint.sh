@@ -1,15 +1,13 @@
 #!/bin/bash
- 
+
 set -e
 
-# Ros build
-source "/opt/ros/melodic/setup.bash"
-
-
-# Libray install if you want
+# ROS 2 environment + livox_ros_driver2
+source "/opt/ros/jazzy/setup.bash"
+source "/home/ws_livox/install/setup.bash"
 
 echo "================Docker Env Ready================"
 
-cd /home/catkin_ws
+cd /home/ros2_ws
 
 exec "$@"

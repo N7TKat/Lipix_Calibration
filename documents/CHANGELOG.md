@@ -3,6 +3,7 @@
 All notable changes to Lipix_Calibration (fork of [hku-mars/LiDAR_IMU_Init](https://github.com/hku-mars/LiDAR_IMU_Init))
 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Full technical detail for each entry: [ROS2_PORT_DETAILS.md](ROS2_PORT_DETAILS.md).
+Work record and calibration results: [WORK_LOG.md](WORK_LOG.md).
 
 ## [Unreleased] — branch `lipix/jazzy-port`
 
@@ -20,7 +21,9 @@ Base: upstream `66b157a` ("Fix Robosense support (#139)"), the latest upstream c
 | Live Mid-360s data path (driver → LI-Init → odometry) | Done (verified 2026-12-12 on the Lipix PC, see below) |
 | Guide and script for choosing calibration values for SLAM | Done ([USING_CALIBRATION_RESULTS.md](USING_CALIBRATION_RESULTS.md)) |
 | Time-offset sign between LI-Init and Lipix_SLAM | Done (same sign; verified in both sources) |
-| Calibration on the real Mid-360s | **Open** (by the team, in an open space) |
+| First calibration run on the real Mid-360s | Done (2026-12-12, passed with one warning) |
+| Averaged calibration from 3–5 runs | **Open** |
+| Calibrated values in Lipix_SLAM | **Open** (factory values in use) |
 | Time-offset estimate accuracy | **Open** (see Known issues) |
 | Docker image build | **Open** (Dockerfile updated, not built) |
 | ROS 1 bag conversion for the sample datasets | **Open** (documented, not tested) |
@@ -40,6 +43,9 @@ Base: upstream `66b157a` ("Fix Robosense support (#139)"), the latest upstream c
   choosing and averaging runs, time-offset sign and clock-domain values, confirming on a bag.
 - `python_code/calib_results_to_slam.py`: reads saved result files, rejects unfinished runs and bad
   gravity, drops outliers, averages, and prints the YAML for Lipix_SLAM (with a diff to the current config).
+- `documents/WORK_LOG.md`: record of the work done, the first hardware calibration and open items.
+- Output of the first hardware calibration (run `20261212_214225`) in `result/` and `Log/`,
+  replacing the upstream sample files.
 - Lenient parameter loading: integer YAML values are accepted for floating-point parameters.
 - Shutdown on SIGTERM as well as SIGINT; the PCD file and results are written after the loop stops.
 
@@ -92,6 +98,15 @@ Base: upstream `66b157a` ("Fix Robosense support (#139)"), the latest upstream c
 - Stationary drift up to 5.9 cm / 1.9° with `blind: 1.0`, and 4.3 cm / 1.1° with `blind: 0.3`. Cause:
   the view was blocked by the laptop (median range 0.9 m, max 5 m). Not a software fault; the
   calibration will be done in an open space. `config/mid360s.yaml` keeps `blind: 1.0`.
+
+### Calibration run (2026-12-12 21:42, run `20261212_214225`)
+
+- Rotation LiDAR to IMU -0.054°, 0.493°, 0.702°; translation -0.0251, -0.0352, 0.0315 m;
+  time lag -12.2 ms; gravity 9.799 m/s².
+- 0.86° and 2.2 cm from the factory extrinsic. Translation moved 2.3 cm during refinement,
+  slightly over the 2 cm limit.
+- Applied to the development bench config only; that file holds the factory values again.
+  Details in [WORK_LOG.md](WORK_LOG.md), section 3.
 
 ### Context
 

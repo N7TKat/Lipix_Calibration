@@ -1,30 +1,30 @@
 Initialization result:
-Rotation LiDAR to IMU (degree)     = -0.937632 -0.323818 88.130258
-Translation LiDAR to IMU (meter)   = -0.019749  0.021451  0.170247
-Time Lag IMU to LiDAR (second)     = 1716257158.901789
-Bias of Gyroscope  (rad/s)         =  0.002016  0.000704 -0.000381
-Bias of Accelerometer (meters/s^2) =  0.009500 -0.010374  0.010106
-Gravity in World Frame(meters/s^2) = -1.153220  0.384066 -9.734407
+Rotation LiDAR to IMU (degree)     = -0.148713  0.560100  1.049813
+Translation LiDAR to IMU (meter)   = -0.044384 -0.026801  0.023327
+Time Lag IMU to LiDAR (second)     = -0.012161
+Bias of Gyroscope  (rad/s)         = 0.008296 0.007709 0.000603
+Bias of Accelerometer (meters/s^2) = -0.008057  0.009880  0.010051
+Gravity in World Frame(meters/s^2) =  0.059804  0.102554 -9.809282
 
 Homogeneous Transformation Matrix from LiDAR to IMU: 
- 0.032740 -0.999327 -0.016539 -0.019749
- 0.999448  0.032829 -0.005112  0.021451
- 0.005651 -0.016363  0.999850  0.170247
+ 0.999784 -0.018346  0.009725 -0.044384
+ 0.018319  0.999828  0.002774 -0.026801
+-0.009775 -0.002595  0.999949  0.023327
  0.000000  0.000000  0.000000  1.000000
 
 
 Refinement result:
-Rotation LiDAR to IMU (degree)     = -0.118351 -1.446327 88.144825
-Translation LiDAR to IMU (meter)   = -0.050233  0.032472  0.161842
-Time Lag IMU to LiDAR (second)     = 1716257158.901789
-Bias of Gyroscope  (rad/s)         = 0.002907 0.001678 0.005512
-Bias of Accelerometer (meters/s^2) =  0.008483 -0.007028  0.015659
-Gravity in World Frame(meters/s^2) = -1.143729  0.370277 -9.749325
+Rotation LiDAR to IMU (degree)     = -0.053501  0.493251  0.701778
+Translation LiDAR to IMU (meter)   = -0.025096 -0.035192  0.031485
+Time Lag IMU to LiDAR (second)     = -0.012161
+Bias of Gyroscope  (rad/s)         =  0.007848 -0.006819 -0.007094
+Bias of Accelerometer (meters/s^2) = -0.009611  0.013813 -0.003150
+Gravity in World Frame(meters/s^2) =  0.070624  0.090974 -9.798613
 
 Homogeneous Transformation Matrix from LiDAR to IMU: 
- 0.032476 -0.999468 -0.002884 -0.050233
- 0.999154  0.032539 -0.025158  0.032472
- 0.025239 -0.002065  0.999679  0.161842
+ 0.999888 -0.012255  0.008596 -0.025096
+ 0.012247  0.999924  0.001039 -0.035192
+-0.008608 -0.000934  0.999963  0.031485
  0.000000  0.000000  0.000000  1.000000
 
 
